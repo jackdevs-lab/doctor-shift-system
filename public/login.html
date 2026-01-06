@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Shift System - Login</title>
+<link rel="stylesheet" href="/css/style.css">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon-192x192.png">
+    <meta name="theme-color" content="#2563eb">
+</head>
+<body>
+    <div class="login-container">
+    <div class="login-header">
+        <h1>🏥 Hospital Shift System</h1>
+        <p class="text-secondary">Doctor Shift Planning & Attendance</p>
+    </div>
+
+    <form id="login-form">
+        <div class="form-group">
+            <label for="email" class="form-label">Email Address</label>
+            <input
+                type="email"
+                id="email"
+                class="form-control"
+                required
+                placeholder="doctor@hospital.org"
+            >
+        </div>
+
+        <!-- PASSWORD WITH EYE TOGGLE -->
+        <div class="form-group position-relative">
+            <label for="password" class="form-label">Password</label>
+
+            <input
+                type="password"
+                id="password"
+                class="form-control pe-5"
+                required
+                placeholder="••••••••"
+            >
+
+            <span
+                id="togglePassword"
+                class="position-absolute top-50 end-0 translate-middle-y me-3"
+                style="cursor: pointer; user-select: none;"
+                aria-label="Toggle password visibility"
+            >
+                👁️
+            </span>
+        </div>
+
+        <div class="form-check mb-3">
+            <input type="checkbox" id="remember-me" class="form-check-input">
+            <label for="remember-me" class="form-check-label">Remember me</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">
+            Sign In
+        </button>
+    </form>
+
+    <div class="mt-4 text-center">
+        <p class="text-secondary">
+            For low-resource settings • No biometric hardware required • Works offline
+        </p>
+        <p class="mt-2">
+            <a href="#" onclick="showOfflineInfo()" class="text-info">
+                ⓘ Using offline? Learn more
+            </a>
+        </p>
+    </div>
+</div>
+
+<div id="offline-info" style="display: none;">
+    <div class="notification-banner">
+        <h3>Offline Mode</h3>
+        <p>
+            You can still check in/out while offline.
+            Actions will sync when connection is restored.
+        </p>
+
+        <button onclick="hideOfflineInfo()" class="btn btn-sm">OK</button>
+    </div>
+</div>
+
+<script src="/js/main.js"></script>
+
+<script>
+    // LOGIN HANDLER
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = 'Signing in...';
+        submitBtn.disabled = true;
+
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                if (data.user.role === 'doctor') {
+                    window.location.href = '/doctor/index.html';
+                } else {
+                    window.location.href = '/hr/index.html';
+                }
+            } else {
+                alert(data.error || 'Login failed');
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            alert('Network error. Please check your connection.');
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+        }
+    });
+
+    // PASSWORD TOGGLE
+    document.getElementById('togglePassword').addEventListener('click', () => {
+        const passwordInput = document.getElementById('password');
+        const toggle = document.getElementById('togglePassword');
+
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggle.textContent = '🙈';
+        } else {
+            passwordInput.type = 'password';
+            toggle.textContent = '👁️';
+        }
+    });
+
+    function showOfflineInfo() {
+        document.getElementById('offline-info').style.display = 'block';
+    }
+
+    function hideOfflineInfo() {
+        document.getElementById('offline-info').style.display = 'none';
+    }
+
+    // Auto-focus email
+    document.getElementById('email').focus();
+
+    // SESSION CHECK
+    fetch('/api/auth/session')
+        .then(res => res.json())
+        .then(data => {
+            if (data.loggedIn) {
+                if (data.user.role === 'doctor') {
+                    window.location.href = '/doctor/index.html';
+                } else {
+                    window.location.href = '/hr/index.html';
+                }
+            }
+        })
+        .catch(() => {});
+
+    // SERVICE WORKER
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js');
+        });
+    }
+</script>
+
+</body>
+</html>

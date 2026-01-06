@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Dashboard - Hospital Shift System</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192x192.png">
+<meta name="theme-color" content="#2563eb">
+</head>
+<body>
+<div class="header">
+<nav class="navbar container">
+<div class="logo">
+<span>
+🏥
+</span>
+<span>Doctor Dashboard</span>
+</div>
+<div class="user-menu">
+<div class="user-info">
+<span class="user-name"></span>
+<span class="role-badge user-role"></span>
+</div>
+<button onclick="app.logout()" class="btn btn-outline btn-sm">
+Logout
+</button>
+</div>
+</nav>
+</div>
+<div class="container mt-4">
+<!-- Current Status Section -->
+<div class="mb-4">
+<div class="d-flex align-center justify-between mb-3">
+<h1>Today's Shifts</h1>
+<div class="d-flex gap-2">
+<button id="refresh-btn" class="btn btn-outline btn-sm">
+↻ Refresh
+</button>
+<button id="check-in-out-btn" class="btn btn-success btn-sm">
+QR Check In/Out
+</button>
+</div>
+</div>
+            <div id="current-status">
+                <!-- Filled by JavaScript -->
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="spinner"></div>
+                        <p>Loading current status...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Today's Shifts -->
+        <div class="mb-4">
+            <h2 class="mb-3">All Shifts Today</h2>
+            <div id="today-shifts">
+                <!-- Filled by JavaScript -->
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="spinner"></div>
+                        <p>Loading today's shifts...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Upcoming Shifts -->
+        <div class="mb-4">
+            <div class="d-flex align-center justify-between mb-3">
+                <h2>Upcoming Shifts</h2>
+                <button id="history-btn" class="btn btn-outline btn-sm">
+                    View History →
+                </button>
+            </div>
+            <div id="upcoming-shifts">
+                <!-- Filled by JavaScript -->
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="spinner"></div>
+                        <p>Loading upcoming shifts...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-body">
+                <h3 class="mb-3">Quick Actions</h3>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="/doctor/checkin.html" class="btn btn-primary">
+                        Scan QR Code
+                    </a>
+                    <a href="/doctor/history.html" class="btn btn-outline">
+                        Attendance History
+                    </a>
+                    <button onclick="notificationManager.setupNotificationControls()" 
+                            class="btn btn-outline">
+                        Notification Settings
+                    </button>
+                    <button onclick="app.showNotification('Feature coming soon', 'info')" 
+                            class="btn btn-outline">
+                        Request Leave
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Banner Area -->
+    <div id="notification-area"></div>
+    
+    <!-- Offline Banner -->
+    <div id="offline-banner" class="notification-banner" style="display: none;">
+        <div class="d-flex align-center justify-between">
+            <span>⚠ You are offline. Some features may be limited.</span>
+            <button onclick="app.hideOfflineBanner()" class="btn btn-sm">×</button>
+        </div>
+    </div>
+    
+    <script src="/js/main.js"></script>
+    <script src="/js/doctor-dashboard.js"></script>
+    <script src="/js/notifications.js"></script>
+    
+    <script>
+        // Add spinner styles
+        const style = document.createElement('style');
+        style.textContent = `
+            .spinner {
+                border: 3px solid #f3f3f3;
+                border-top: 3px solid #3498db;
+                border-radius: 50%;
+                width: 40px;
+                height: 40px;
+animation: spin 1s linear infinite;
+margin: 0 auto 1rem;
+}
+@keyframes spin {
+0% { transform: rotate(0deg); }
+100% { transform: rotate(360deg); }
+}
+`;
+document.head.appendChild(style);
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', () => {
+// Dashboard is initialized in doctor-dashboard.js
+});
+</script>
+</body>
+</html>

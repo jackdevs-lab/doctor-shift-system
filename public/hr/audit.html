@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - Hospital Shift System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon-192x192.png">
+    <meta name="theme-color" content="#2563eb">
+</head>
+<body>
+    <div class="header">
+        <nav class="navbar container">
+            <div class="logo">
+                <span>🏥</span>
+                <span>Audit Logs</span>
+            </div>
+            
+            <div class="user-menu">
+                <div class="user-info">
+                    <span class="user-name"></span>
+                    <span class="role-badge user-role"></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/hr/index.html" class="btn btn-outline btn-sm">
+                        ← Dashboard
+                    </a>
+                    <button onclick="app.logout()" class="btn btn-outline btn-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </div>
+    
+    <div class="container mt-4">
+        <!-- Filter Controls -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex align-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h2>System Audit Logs</h2>
+                        <p class="text-secondary">Immutable record of all system actions</p>
+                    </div>
+                    
+                    <div class="d-flex align-center gap-2">
+                        <button id="refresh-btn" class="btn btn-outline">
+                            ↻ Refresh
+                        </button>
+                        <button id="export-btn" class="btn btn-primary">
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col">
+                        <label class="form-label">Date Range</label>
+                        <div class="d-flex gap-2">
+                            <input type="date" id="start-date" class="form-control">
+                            <input type="date" id="end-date" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div class="col">
+                        <label class="form-label">User</label>
+                        <select id="user-filter" class="form-control">
+                            <option value="">All Users</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col">
+                        <label class="form-label">Action Type</label>
+                        <select id="action-filter" class="form-control">
+                            <option value="">All Actions</option>
+                            <option value="LOGIN">Login</option>
+                            <option value="LOGOUT">Logout</option>
+                            <option value="CREATE">Create</option>
+                            <option value="UPDATE">Update</option>
+                            <option value="DELETE">Delete</option>
+                            <option value="ATTENDANCE_CHECK">Attendance Check</option>
+                            <option value="MANUAL_OVERRIDE">Manual Override</option>
+                            <option value="VIEW">View</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col">
+                        <label class="form-label">Table</label>
+                        <select id="table-filter" class="form-control">
+                            <option value="">All Tables</option>
+                            <option value="shifts">Shifts</option>
+                            <option value="attendance">Attendance</option>
+                            <option value="users">Users</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-end mt-3">
+                    <button id="apply-filters" class="btn btn-primary">
+                        Apply Filters
+                    </button>
+                    <button id="clear-filters" class="btn btn-outline">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="dashboard-grid mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="total-logs" class="text-primary">0</h3>
+                    <p class="text-secondary">Total Logs</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="users-count" class="text-info">0</h3>
+                    <p class="text-secondary">Unique Users</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="actions-count" class="text-success">0</h3>
+                    <p class="text-secondary">Unique Actions</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="latest-log" class="text-secondary">--:--</h3>
+                    <p class="text-secondary">Latest Activity</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Audit Logs Table -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Audit Trail</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Table</th>
+                                <th>Record ID</th>
+                                <th>Details</th>
+                                <th>IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-table">
+                            <!-- Filled by JavaScript -->
+                            <tr>
+                                <td colspan="7" class="text-center">
+                                    <div class="spinner"></div>
+                                    <p>Loading audit logs...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="d-flex justify-between align-center mt-3">
+                    <div>
+                        <span id="pagination-info">Showing 0 records</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button id="prev-btn" class="btn btn-outline btn-sm" disabled>
+                            ← Previous
+                        </button>
+                        <span id="page-info">Page 1 of 1</span>
+                        <button id="next-btn" class="btn btn-outline btn-sm" disabled>
+                            Next →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Log Details Modal (hidden by default) -->
+        <div id="log-details-modal" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 800px;">
+                <div class="modal-header">
+                    <h3>Audit Log Details</h3>
+                    <button onclick="auditManager.closeModal()" class="btn btn-sm">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="log-details-content">
+                        <!-- Filled by JavaScript -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button onclick="auditManager.closeModal()" class="btn btn-secondary">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Banner Area -->
+    <div id="notification-area"></div>
+    
+    <script src="/js/main.js"></script>
+    
+    <script>
+        class AuditManager {
+            constructor() {
+                this.logs = [];
+                this.users = [];
+                this.currentPage = 1;
+                this.pageSize = 50;
+                this.totalRecords = 0;
+                this.filters = {};
+                this.init();
+            }
+            
+            async init() {
+                // Set default date range (last 7 days)
+                const endDate = new Date();
+                const startDate = new Date();
+                startDate.setDate(startDate.getDate() - 7);
+                
+                document.getElementById('start-date').value = startDate.toISOString().split('T')[0];
+                document.getElementById('end-date').value = endDate.toISOString().split('T')[0];
+                
+                await this.loadUsers();
+                await this.loadLogs();
+                this.setupEventListeners();
+                this.setupModalStyles();
+            }
+            
+            async loadUsers() {
+                try {
+                    const response = await app.apiFetch('/admin/users');
+                    this.users = await response.json();
+                    
+                    const userFilter = document.getElementById('user-filter');
+                    userFilter.innerHTML = '<option value="">All Users</option>';
+                    
+                    this.users.forEach(user => {
+                        const option = document.createElement('option');
+                        option.value = user.id;
+                        option.textContent = `${user.full_name} (${user.role})`;
+                        userFilter.appendChild(option);
+                    });
+                    
+                } catch (error) {
+                    console.error('Failed to load users:', error);
+                }
+            }
+            
+            async loadLogs() {
+                try {
+                    // Build query string from filters
+                    const params = new URLSearchParams();
+                    
+                    if (this.filters.startDate) {
+                        params.append('startDate', this.filters.startDate);
+                    }
+                    
+                    if (this.filters.endDate) {
+                        params.append('endDate', this.filters.endDate);
+                    }
+                    
+                    if (this.filters.userId) {
+                        params.append('userId', this.filters.userId);
+                    }
+                    
+                    if (this.filters.actionType) {
+                        params.append('actionType', this.filters.actionType);
+                    }
+                    
+                    params.append('limit', this.pageSize * 2); // Load extra for better UX
+                    
+                    const response = await app.apiFetch(`/admin/audit-logs?${params}`);
+                    this.logs = await response.json();
+                    this.totalRecords = this.logs.length;
+                    
+                    this.updateStatistics();
+                    this.renderTable();
+                    
+                } catch (error) {
+                    console.error('Failed to load audit logs:', error);
+                    app.showNotification('Failed to load audit logs', 'danger');
+                }
+            }
+            
+            updateStatistics() {
+                document.getElementById('total-logs').textContent = this.totalRecords;
+                
+                // Count unique users
+                const uniqueUsers = new Set(this.logs.map(log => log.user_id));
+                document.getElementById('users-count').textContent = uniqueUsers.size;
+                
+                // Count unique actions
+                const uniqueActions = new Set(this.logs.map(log => log.action_type));
+                document.getElementById('actions-count').textContent = uniqueActions.size;
+                
+                // Get latest timestamp
+                if (this.logs.length > 0) {
+                    const latest = new Date(this.logs[0].timestamp);
+                    document.getElementById('latest-log').textContent = 
+                        latest.toLocaleTimeString();
+                }
+                
+                // Update pagination info
+                const start = (this.currentPage - 1) * this.pageSize + 1;
+                const end = Math.min(this.currentPage * this.pageSize, this.totalRecords);
+                const totalPages = Math.ceil(this.totalRecords / this.pageSize);
+                
+                document.getElementById('pagination-info').textContent = 
+                    `Showing ${start}-${end} of ${this.totalRecords} records`;
+                document.getElementById('page-info').textContent = 
+                    `Page ${this.currentPage} of ${totalPages}`;
+            }
+            
+            renderTable() {
+                const tableBody = document.getElementById('audit-table');
+                if (this.logs.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                <p class="text-secondary">No audit logs found for selected filters</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                // Paginate logs
+                const startIndex = (this.currentPage - 1) * this.pageSize;
+                const endIndex = Math.min(startIndex + this.pageSize, this.logs.length);
+                const pageLogs = this.logs.slice(startIndex, endIndex);
+                
+                let html = '';
+                
+                pageLogs.forEach(log => {
+                    const timestamp = new Date(log.timestamp);
+                    const actionClass = this.getActionClass(log.action_type);
+                    
+                    html += `
+                        <tr>
+                            <td>
+                                <div>${timestamp.toLocaleDateString()}</div>
+                                <small class="text-secondary">${timestamp.toLocaleTimeString()}</small>
+                            </td>
+                            <td>
+                                ${log.user_name || 'System'}
+                                ${log.user_email ? `<br><small class="text-secondary">${log.user_email}</small>` : ''}
+                            </td>
+                            <td>
+                                <span class="status-badge ${actionClass}">
+                                    ${log.action_type}
+                                </span>
+                            </td>
+                            <td>${log.table_name || '—'}</td>
+                            <td>
+                                ${log.record_id ? `
+                                    <button onclick="auditManager.viewRecord('${log.table_name}', '${log.record_id}')" 
+                                            class="btn btn-link btn-sm">
+                                        ${log.record_id.substring(0, 8)}...
+                                    </button>
+                                ` : '—'}
+                            </td>
+                            <td>
+                                <button onclick="auditManager.showLogDetails('${log.id}')" 
+                                        class="btn btn-outline btn-sm">
+                                    View Details
+                                </button>
+                            </td>
+                            <td>
+                                <small class="text-secondary">${log.ip_address || '—'}</small>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                tableBody.innerHTML = html;
+                
+                // Update pagination buttons
+                const totalPages = Math.ceil(this.totalRecords / this.pageSize);
+                document.getElementById('prev-btn').disabled = this.currentPage === 1;
+                document.getElementById('next-btn').disabled = this.currentPage >= totalPages;
+            }
+            
+            getActionClass(actionType) {
+                const actionClasses = {
+                    'CREATE': 'status-planned',
+                    'UPDATE': 'status-active',
+                    'DELETE': 'status-missed',
+                    'ATTENDANCE_CHECK': 'status-completed',
+                    'MANUAL_OVERRIDE': 'status-exception',
+                    'LOGIN': 'bg-success',
+                    'LOGOUT': 'bg-secondary'
+                };
+                
+                return actionClasses[actionType] || 'status-planned';
+            }
+            
+            async showLogDetails(logId) {
+                const log = this.logs.find(l => l.id === logId);
+                if (!log) return;
+                
+                const modal = document.getElementById('log-details-modal');
+                const content = document.getElementById('log-details-content');
+                
+                let detailsHtml = `
+                    <div class="mb-3">
+                        <h4>Log Information</h4>
+                        <table class="table">
+                            <tr>
+                                <th>Timestamp:</th>
+                                <td>${new Date(log.timestamp).toLocaleString()}</td>
+                            </tr>
+                            <tr>
+                                <th>User:</th>
+                                <td>${log.user_name || 'Unknown'} (${log.user_email || 'N/A'})</td>
+                            </tr>
+                            <tr>
+                                <th>Action:</th>
+                                <td><span class="status-badge ${this.getActionClass(log.action_type)}">
+                                    ${log.action_type}
+                                </span></td>
+                            </tr>
+                            <tr>
+                                <th>Table:</th>
+                                <td>${log.table_name || '—'}</td>
+                            </tr>
+                            <tr>
+                                <th>Record ID:</th>
+                                <td>${log.record_id || '—'}</td>
+                            </tr>
+                            <tr>
+                                <th>IP Address:</th>
+                                <td>${log.ip_address || '—'}</td>
+                            </tr>
+                            <tr>
+                                <th>User Agent:</th>
+                                <td><small>${log.user_agent || '—'}</small></td>
+                            </tr>
+                        </table>
+                    </div>
+                `;
+                
+                if (log.old_values || log.new_values) {
+                    detailsHtml += `
+                        <div class="row">
+                            ${log.old_values ? `
+                                <div class="col">
+                                    <h5>Old Values</h5>
+                                    <pre style="background: #f8f9fa; padding: 1rem; border-radius: 4px; max-height: 300px; overflow: auto;">
+${JSON.stringify(log.old_values, null, 2)}
+                                    </pre>
+                                </div>
+                            ` : ''}
+                            
+                            ${log.new_values ? `
+                                <div class="col">
+                                    <h5>New Values</h5>
+                                    <pre style="background: #f8f9fa; padding: 1rem; border-radius: 4px; max-height: 300px; overflow: auto;">
+${JSON.stringify(log.new_values, null, 2)}
+                                    </pre>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+                
+                content.innerHTML = detailsHtml;
+                modal.style.display = 'block';
+            }
+            
+            closeModal() {
+                document.getElementById('log-details-modal').style.display = 'none';
+            }
+            
+            async viewRecord(tableName, recordId) {
+                // This would fetch and display the actual record
+                // For now, show a notification
+                app.showNotification(`View ${tableName} record ${recordId.substring(0, 8)}...`, 'info');
+            }
+            
+            setupEventListeners() {
+                // Apply filters
+                document.getElementById('apply-filters').addEventListener('click', () => {
+                    this.applyFilters();
+                });
+                
+                // Clear filters
+                document.getElementById('clear-filters').addEventListener('click', () => {
+                    this.clearFilters();
+                });
+                
+                // Refresh button
+                document.getElementById('refresh-btn').addEventListener('click', () => {
+                    this.loadLogs();
+                });
+                
+                // Export button
+                document.getElementById('export-btn').addEventListener('click', () => {
+                    this.exportToCSV();
+                });
+                
+                // Pagination
+                document.getElementById('prev-btn').addEventListener('click', () => {
+                    if (this.currentPage > 1) {
+                        this.currentPage--;
+                        this.renderTable();
+                        this.updateStatistics();
+                    }
+                });
+                
+                document.getElementById('next-btn').addEventListener('click', () => {
+                    const totalPages = Math.ceil(this.totalRecords / this.pageSize);
+                    if (this.currentPage < totalPages) {
+                        this.currentPage++;
+                        this.renderTable();
+                        this.updateStatistics();
+                    }
+                });
+            }
+            
+            applyFilters() {
+                this.filters = {
+                    startDate: document.getElementById('start-date').value || null,
+                    endDate: document.getElementById('end-date').value || null,
+                    userId: document.getElementById('user-filter').value || null,
+                    actionType: document.getElementById('action-filter').value || null,
+                    tableName: document.getElementById('table-filter').value || null
+                };
+                
+                this.currentPage = 1;
+                this.loadLogs();
+            }
+            
+            clearFilters() {
+                document.getElementById('start-date').value = '';
+                document.getElementById('end-date').value = '';
+                document.getElementById('user-filter').value = '';
+                document.getElementById('action-filter').value = '';
+                document.getElementById('table-filter').value = '';
+                
+                this.filters = {};
+                this.currentPage = 1;
+                
+                // Reset to default date range (last 7 days)
+                const endDate = new Date();
+                const startDate = new Date();
+                startDate.setDate(startDate.getDate() - 7);
+                
+                document.getElementById('start-date').value = startDate.toISOString().split('T')[0];
+                document.getElementById('end-date').value = endDate.toISOString().split('T')[0];
+                
+                this.loadLogs();
+            }
+            
+            async exportToCSV() {
+                try {
+                    // Build export URL with filters
+                    const params = new URLSearchParams();
+                    
+                    if (this.filters.startDate) params.append('startDate', this.filters.startDate);
+                    if (this.filters.endDate) params.append('endDate', this.filters.endDate);
+                    if (this.filters.userId) params.append('userId', this.filters.userId);
+                    if (this.filters.actionType) params.append('actionType', this.filters.actionType);
+                    
+                    params.append('limit', '10000'); // Export more records
+                    
+                    const response = await fetch(`/api/admin/audit-logs?${params}`);
+                    const logs = await response.json();
+                    
+                    const exportData = logs.map(log => ({
+                        'Timestamp': new Date(log.timestamp).toLocaleString(),
+                        'User Name': log.user_name || 'System',
+                        'User Email': log.user_email || '',
+                        'Action Type': log.action_type,
+                        'Table': log.table_name || '',
+                        'Record ID': log.record_id || '',
+                        'Old Values': log.old_values ? JSON.stringify(log.old_values) : '',
+                        'New Values': log.new_values ? JSON.stringify(log.new_values) : '',
+                        'IP Address': log.ip_address || '',
+                        'User Agent': log.user_agent || ''
+                    }));
+                    
+                    exportToCSV(exportData, `audit-logs-${new Date().toISOString().split('T')[0]}.csv`);
+                    
+                    app.showNotification('CSV export started', 'success');
+                    
+                } catch (error) {
+                    console.error('Export failed:', error);
+                    app.showNotification('Failed to export audit logs', 'danger');
+                }
+            }
+            
+            setupModalStyles() {
+                const style = document.createElement('style');
+                style.textContent = `
+                    .modal {
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        width: 100%;
+                        height: 100%;
+                        background: rgba(0,0,0,0.5);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 1000;
+                    }
+                    .modal-content {
+                        background: white;
+                        border-radius: 8px;
+                        max-height: 90vh;
+                        overflow-y: auto;
+                        width: 90%;
+                        max-width: 800px;
+                    }
+                    .modal-header {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        padding: 1rem;
+                        border-bottom: 1px solid #e2e8f0;
+                        position: sticky;
+                        top: 0;
+                        background: white;
+                        z-index: 10;
+                    }
+                    .modal-body {
+                        padding: 1rem;
+                    }
+                    .modal-footer {
+                        padding: 1rem;
+                        border-top: 1px solid #e2e8f0;
+                        display: flex;
+                        justify-content: flex-end;
+                        gap: 0.5rem;
+                        position: sticky;
+                        bottom: 0;
+                        background: white;
+                    }
+                    .row {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 1rem;
+                    }
+                    .col {
+                        flex: 1;
+                        min-width: 300px;
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.auditManager = new AuditManager();
+        });
+    </script>
+    
+    <style>
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .col {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .justify-end {
+            justify-content: flex-end;
+        }
+        
+        .btn-link {
+            background: none;
+            border: none;
+            color: #2563eb;
+            cursor: pointer;
+            text-decoration: underline;
+            padding: 0;
+            font-size: inherit;
+        }
+        
+        .btn-link:hover {
+            color: #1d4ed8;
+        }
+    </style>
+</body>
+</html>

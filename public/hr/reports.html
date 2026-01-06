@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Hospital Shift System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon-192x192.png">
+    <meta name="theme-color" content="#2563eb">
+</head>
+<body>
+    <div class="header">
+        <nav class="navbar container">
+            <div class="logo">
+                <span>🏥</span>
+                <span>Reports & Analytics</span>
+            </div>
+            
+            <div class="user-menu">
+                <div class="user-info">
+                    <span class="user-name"></span>
+                    <span class="role-badge user-role"></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/hr/index.html" class="btn btn-outline btn-sm">
+                        ← Dashboard
+                    </a>
+                    <button onclick="app.logout()" class="btn btn-outline btn-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </div>
+    
+    <div class="container mt-4">
+        <!-- Report Controls -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex align-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h2>Attendance Reports</h2>
+                        <p class="text-secondary">Generate detailed reports and analytics</p>
+                    </div>
+                    
+                    <div class="d-flex align-center gap-2">
+                        <button id="refresh-btn" class="btn btn-outline">
+                            ↻ Refresh
+                        </button>
+                        <button id="export-all-btn" class="btn btn-primary">
+                            Export All Data
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col">
+                        <label class="form-label">Date Range</label>
+                        <div class="d-flex gap-2">
+                            <input type="date" id="start-date" class="form-control">
+                            <input type="date" id="end-date" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div class="col">
+                        <label class="form-label">Department</label>
+                        <select id="department-filter" class="form-control">
+                            <option value="">All Departments</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col">
+                        <label class="form-label">Doctor</label>
+                        <select id="doctor-filter" class="form-control">
+                            <option value="">All Doctors</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col">
+                        <label class="form-label">Report Type</label>
+                        <select id="report-type" class="form-control">
+                            <option value="summary">Summary Report</option>
+                            <option value="detailed">Detailed Report</option>
+                            <option value="attendance">Attendance Report</option>
+                            <option value="compliance">Compliance Report</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-end mt-3">
+                    <button id="generate-report" class="btn btn-primary">
+                        Generate Report
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Key Metrics -->
+        <div class="dashboard-grid mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="total-hours-metric" class="text-primary">0</h3>
+                    <p class="text-secondary">Total Hours Worked</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="avg-hours-metric" class="text-info">0</h3>
+                    <p class="text-secondary">Avg Hours/Doctor</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="compliance-metric" class="text-success">0%</h3>
+                    <p class="text-secondary">Compliance Rate</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="late-rate-metric" class="text-warning">0%</h3>
+                    <p class="text-secondary">Late Check-in Rate</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="early-rate-metric" class="text-danger">0%</h3>
+                    <p class="text-secondary">Early Check-out Rate</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Section -->
+        <div class="row mb-4">
+            <div class="col">
+                <div class="card">
+                    <div class="card-header">
+                        <h4>Hours by Department</h4>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="hoursByDeptChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col">
+                <div class="card">
+                    <div class="card-header">
+                        <h4>Attendance Compliance</h4>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="complianceChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Summary Report -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <div class="d-flex align-center justify-between">
+                    <h3>Summary Report</h3>
+                    <button id="export-summary-btn" class="btn btn-outline btn-sm">
+                        Export Summary
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Doctor</th>
+                                <th>Department</th>
+                                <th>Total Shifts</th>
+                                <th>Completed</th>
+                                <th>Missed</th>
+                                <th>Late</th>
+                                <th>Early</th>
+                                <th>Total Hours</th>
+                                <th>Avg Shift Length</th>
+                                <th>Compliance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-table">
+                            <!-- Filled by JavaScript -->
+                            <tr>
+                                <td colspan="10" class="text-center">
+                                    <div class="spinner"></div>
+                                    <p>Loading report data...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detailed Report (Hidden by default) -->
+        <div class="card mb-4" id="detailed-report" style="display: none;">
+            <div class="card-header">
+                <div class="d-flex align-center justify-between">
+                    <h3>Detailed Attendance</h3>
+                    <button id="export-detailed-btn" class="btn btn-outline btn-sm">
+                        Export Details
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Doctor</th>
+                                <th>Department</th>
+                                <th>Shift Time</th>
+                                <th>Status</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Hours</th>
+                                <th>Late</th>
+                                <th>Early</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailed-table">
+                            <!-- Filled by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Compliance Report (Hidden by default) -->
+        <div class="card" id="compliance-report" style="display: none;">
+            <div class="card-header">
+                <h3>Compliance Analysis</h3>
+            </div>
+            <div class="card-body">
+                <div id="compliance-analysis">
+                    <!-- Filled by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Banner Area -->
+    <div id="notification-area"></div>
+    
+    <script src="/js/main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        class ReportsManager {
+            constructor() {
+                this.reportData = null;
+                this.doctors = [];
+                this.departments = [];
+                this.charts = {};
+                this.init();
+            }
+            
+            async init() {
+                // Set default date range (last 30 days)
+                const endDate = new Date();
+                const startDate = new Date();
+                startDate.setDate(startDate.getDate() - 30);
+                
+                document.getElementById('start-date').value = startDate.toISOString().split('T')[0];
+                document.getElementById('end-date').value = endDate.toISOString().split('T')[0];
+                
+                await Promise.all([
+                    this.loadDoctors(),
+                    this.loadDepartments()
+                ]);
+                
+                await this.generateReport();
+                this.setupEventListeners();
+            }
+            
+            async loadDoctors() {
+                try {
+                    const response = await app.apiFetch('/shifts/doctors');
+                    this.doctors = await response.json();
+                    
+                    const filter = document.getElementById('doctor-filter');
+                    filter.innerHTML = '<option value="">All Doctors</option>';
+                    
+                    this.doctors.forEach(doctor => {
+                        const option = document.createElement('option');
+                        option.value = doctor.id;
+                        option.textContent = doctor.full_name;
+                        filter.appendChild(option);
+                    });
+                    
+                } catch (error) {
+                    console.error('Failed to load doctors:', error);
+                }
+            }
+            
+            async loadDepartments() {
+                try {
+                    const response = await app.apiFetch('/shifts/departments');
+                    this.departments = await response.json();
+                    
+                    const filter = document.getElementById('department-filter');
+                    filter.innerHTML = '<option value="">All Departments</option>';
+                    
+                    this.departments.forEach(dept => {
+                        const option = document.createElement('option');
+                        option.value = dept.id;
+                        option.textContent = dept.name;
+                        filter.appendChild(option);
+                    });
+                    
+                } catch (error) {
+                    console.error('Failed to load departments:', error);
+                }
+            }
+            
+            async generateReport() {
+                try {
+                    const startDate = document.getElementById('start-date').value;
+                    const endDate = document.getElementById('end-date').value;
+                    const departmentId = document.getElementById('department-filter').value;
+                    const doctorId = document.getElementById('doctor-filter').value;
+                    
+                    if (!startDate || !endDate) {
+                        app.showNotification('Please select date range', 'warning');
+                        return;
+                    }
+                    
+                    // Build query params
+                    const params = new URLSearchParams({
+                        startDate,
+                        endDate
+                    });
+                    
+                    if (departmentId) params.append('departmentId', departmentId);
+                    if (doctorId) params.append('doctorId', doctorId);
+                    
+                    const response = await app.apiFetch(`/admin/reports?${params}`);
+                    this.reportData = await response.json();
+                    
+                    this.updateMetrics();
+                    this.updateCharts();
+                    this.renderSummary();
+                    
+                    // Show appropriate report based on selection
+                    const reportType = document.getElementById('report-type').value;
+                    this.showReportType(reportType);
+                    
+                } catch (error) {
+                    console.error('Failed to generate report:', error);
+                    app.showNotification('Failed to generate report', 'danger');
+                }
+            }
+            
+            updateMetrics() {
+                if (!this.reportData || !this.reportData.summary) return;
+                
+                const summary = this.reportData.summary;
+                
+                // Calculate totals
+                let totalHours = 0;
+                let totalShifts = 0;
+                let completedShifts = 0;
+                let lateCount = 0;
+                let earlyCount = 0;
+                let totalCompliance = 0;
+                
+                summary.forEach(doctor => {
+                    totalHours += parseFloat(doctor.total_hours_worked) || 0;
+                    totalShifts += parseInt(doctor.total_shifts) || 0;
+                    completedShifts += parseInt(doctor.completed_shifts) || 0;
+                    lateCount += parseInt(doctor.late_checkins) || 0;
+                    earlyCount += parseInt(doctor.early_checkouts) || 0;
+                    
+                    const compliance = doctor.total_shifts > 0 ? 
+                        (doctor.completed_shifts / doctor.total_shifts) * 100 : 0;
+                    totalCompliance += compliance;
+                });
+                
+                const doctorCount = summary.length;
+                const avgHours = doctorCount > 0 ? totalHours / doctorCount : 0;
+                const complianceRate = doctorCount > 0 ? totalCompliance / doctorCount : 0;
+                const lateRate = completedShifts > 0 ? (lateCount / completedShifts) * 100 : 0;
+                const earlyRate = completedShifts > 0 ? (earlyCount / completedShifts) * 100 : 0;
+                
+                // Update metrics display
+                document.getElementById('total-hours-metric').textContent = 
+                    totalHours.toFixed(1);
+                document.getElementById('avg-hours-metric').textContent = 
+                    avgHours.toFixed(1);
+                document.getElementById('compliance-metric').textContent = 
+                    `${complianceRate.toFixed(1)}%`;
+                document.getElementById('late-rate-metric').textContent = 
+                    `${lateRate.toFixed(1)}%`;
+                document.getElementById('early-rate-metric').textContent = 
+                    `${earlyRate.toFixed(1)}%`;
+            }
+            
+            updateCharts() {
+                if (!this.reportData) return;
+                
+                // Destroy existing charts
+                Object.values(this.charts).forEach(chart => {
+                    if (chart) chart.destroy();
+                });
+                
+                this.charts = {};
+                
+                // Hours by Department Chart
+                const hoursByDept = {};
+                this.reportData.summary.forEach(doctor => {
+                    if (doctor.department && doctor.total_hours_worked) {
+                        if (!hoursByDept[doctor.department]) {
+                            hoursByDept[doctor.department] = 0;
+                        }
+                        hoursByDept[doctor.department] += parseFloat(doctor.total_hours_worked);
+                    }
+                });
+                
+                const deptCanvas = document.getElementById('hoursByDeptChart');
+                if (deptCanvas) {
+                    const ctx = deptCanvas.getContext('2d');
+                    this.charts.hoursByDept = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(hoursByDept),
+                            datasets: [{
+                                label: 'Hours',
+                                data: Object.values(hoursByDept),
+                                backgroundColor: '#2563eb',
+                                borderColor: '#1d4ed8',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Hours'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+                
+                // Compliance Chart (Pie)
+                const complianceCanvas = document.getElementById('complianceChart');
+                if (complianceCanvas) {
+                    const summary = this.reportData.summary;
+                    let excellent = 0; // 100% compliance
+                    let good = 0; // 80-99%
+                    let fair = 0; // 60-79%
+                    let poor = 0; // <60%
+                    
+                    summary.forEach(doctor => {
+                        const compliance = doctor.total_shifts > 0 ? 
+                            (doctor.completed_shifts / doctor.total_shifts) * 100 : 0;
+                        
+                        if (compliance === 100) excellent++;
+                        else if (compliance >= 80) good++;
+                        else if (compliance >= 60) fair++;
+                        else poor++;
+                    });
+                    
+                    const ctx = complianceCanvas.getContext('2d');
+                    this.charts.compliance = new Chart(ctx, {
+                        type: 'pie',
+                        data: {
+                            labels: ['Excellent (100%)', 'Good (80-99%)', 'Fair (60-79%)', 'Poor (<60%)'],
+                            datasets: [{
+                                data: [excellent, good, fair, poor],
+                                backgroundColor: [
+                                    '#10b981', // Green
+                                    '#3b82f6', // Blue
+                                    '#f59e0b', // Yellow
+                                    '#ef4444'  // Red
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            
+            renderSummary() {
+                const tableBody = document.getElementById('summary-table');
+                
+                if (!this.reportData || this.reportData.summary.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="10" class="text-center">
+                                <p class="text-secondary">No data found for selected filters</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                
+                this.reportData.summary.forEach(doctor => {
+                    const totalShifts = parseInt(doctor.total_shifts) || 0;
+                    const completedShifts = parseInt(doctor.completed_shifts) || 0;
+                    const missedShifts = parseInt(doctor.missed_shifts) || 0;
+                    const lateCheckins = parseInt(doctor.late_checkins) || 0;
+                    const earlyCheckouts = parseInt(doctor.early_checkouts) || 0;
+                    const totalHours = parseFloat(doctor.total_hours_worked) || 0;
+                    
+                    const avgShiftLength = completedShifts > 0 ? 
+                        (totalHours / completedShifts).toFixed(1) : '0.0';
+                    
+                    const compliance = totalShifts > 0 ? 
+                        Math.round((completedShifts / totalShifts) * 100) : 0;
+                    
+                    const complianceClass = compliance >= 90 ? 'text-success' : 
+                                          compliance >= 70 ? 'text-warning' : 'text-danger';
+                    
+                    html += `
+                        <tr>
+                            <td>${doctor.doctor_name}</td>
+                            <td>${doctor.department || '—'}</td>
+                            <td>${totalShifts}</td>
+                            <td>${completedShifts}</td>
+                            <td>${missedShifts}</td>
+                            <td>${lateCheckins}</td>
+                            <td>${earlyCheckouts}</td>
+                            <td>${totalHours.toFixed(1)}</td>
+                            <td>${avgShiftLength}h</td>
+                            <td class="${complianceClass}">${compliance}%</td>
+                        </tr>
+                    `;
+                });
+                
+                tableBody.innerHTML = html;
+            }
+            
+            renderDetailed() {
+                const tableBody = document.getElementById('detailed-table');
+                
+                if (!this.reportData || this.reportData.details.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="11" class="text-center">
+                                <p class="text-secondary">No detailed data available</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                
+                this.reportData.details.forEach(record => {
+                    const hours = parseFloat(record.hours_worked) || 0;
+                    const statusClass = `status-${record.status}`;
+                    
+                    html += `
+                        <tr>
+                            <td>${app.formatDate(record.date)}</td>
+                            <td>${record.doctor_name}</td>
+                            <td>${record.department_name}</td>
+                            <td>${app.formatTime(record.start_time)} - ${app.formatTime(record.end_time)}</td>
+                            <td><span class="status-badge ${statusClass}">${record.status.toUpperCase()}</span></td>
+                            <td>${record.check_in ? app.formatDateTime(record.check_in) : '—'}</td>
+                            <td>${record.check_out ? app.formatDateTime(record.check_out) : '—'}</td>
+                            <td>${hours > 0 ? `${hours.toFixed(1)}h` : '—'}</td>
+                            <td>${record.late_check_in ? '✓' : '—'}</td>
+                            <td>${record.early_check_out ? '✓' : '—'}</td>
+                            <td>
+                                ${record.manual_override ? '<span class="text-warning">Manual</span>' : ''}
+                                ${record.override_reason ? `<br><small>${record.override_reason}</small>` : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                tableBody.innerHTML = html;
+            }
+            
+            renderCompliance() {
+                const container = document.getElementById('compliance-analysis');
+                
+                if (!this.reportData || this.reportData.summary.length === 0) {
+                    container.innerHTML = '<p class="text-center text-secondary">No compliance data available</p>';
+                    return;
+                }
+                
+                // Sort doctors by compliance rate
+                const sortedDoctors = [...this.reportData.summary].sort((a, b) => {
+                    const complianceA = a.total_shifts > 0 ? 
+                        (a.completed_shifts / a.total_shifts) * 100 : 0;
+                    const complianceB = b.total_shifts > 0 ? 
+                        (b.completed_shifts / b.total_shifts) * 100 : 0;
+                    
+                    return complianceA - complianceB;
+                });
+                
+                let html = '<div class="d-flex flex-column gap-3">';
+                
+                sortedDoctors.forEach(doctor => {
+                    const totalShifts = parseInt(doctor.total_shifts) || 0;
+                    const completedShifts = parseInt(doctor.completed_shifts) || 0;
+                    const missedShifts = parseInt(doctor.missed_shifts) || 0;
+                    const compliance = totalShifts > 0 ? 
+                        Math.round((completedShifts / totalShifts) * 100) : 0;
+                    
+                    const complianceClass = compliance >= 90 ? 'bg-success' : 
+                                          compliance >= 70 ? 'bg-warning' : 'bg-danger';
+                    
+                    html += `
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-center justify-between mb-2">
+                                    <div>
+                                        <h4>${doctor.doctor_name}</h4>
+                                        <p class="text-secondary">${doctor.department || 'No department'}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-bold ${complianceClass}">${compliance}%</div>
+                                        <small class="text-secondary">Compliance Rate</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col">
+                                        <small class="text-secondary">Total Shifts</small>
+                                        <p class="font-bold">${totalShifts}</p>
+                                    </div>
+                                    <div class="col">
+                                        <small class="text-secondary">Completed</small>
+                                        <p class="font-bold text-success">${completedShifts}</p>
+                                    </div>
+                                    <div class="col">
+                                        <small class="text-secondary">Missed</small>
+                                        <p class="font-bold text-danger">${missedShifts}</p>
+                                    </div>
+                                    <div class="col">
+                                        <small class="text-secondary">Late</small>
+                                        <p class="font-bold text-warning">${doctor.late_checkins || 0}</p>
+                                    </div>
+                                    <div class="col">
+                                        <small class="text-secondary">Early</small>
+                                        <p class="font-bold text-warning">${doctor.early_checkouts || 0}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-2">
+                                    <div class="d-flex justify-between mb-1">
+                                        <span>Compliance Progress</span>
+                                        <span>${completedShifts}/${totalShifts} shifts</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px; background: #e2e8f0; border-radius: 4px;">
+                                        <div class="progress-bar ${complianceClass}" 
+                                             style="width: ${compliance}%; border-radius: 4px; height: 100%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                container.innerHTML = html;
+            }
+            
+            showReportType(type) {
+                // Hide all reports
+                document.getElementById('detailed-report').style.display = 'none';
+                document.getElementById('compliance-report').style.display = 'none';
+                
+                // Show selected report and render data
+                switch (type) {
+                    case 'detailed':
+                        document.getElementById('detailed-report').style.display = 'block';
+                        this.renderDetailed();
+                        break;
+                    case 'compliance':
+                        document.getElementById('compliance-report').style.display = 'block';
+                        this.renderCompliance();
+                        break;
+                }
+            }
+            
+            async exportReport(type) {
+                try {
+                    const startDate = document.getElementById('start-date').value;
+                    const endDate = document.getElementById('end-date').value;
+                    
+                    if (!startDate || !endDate) {
+                        app.showNotification('Please select date range', 'warning');
+                        return;
+                    }
+                    
+                    let exportData = [];
+                    let filename = '';
+                    
+                    switch (type) {
+                        case 'summary':
+                            if (!this.reportData) return;
+                            
+                            exportData = this.reportData.summary.map(doctor => ({
+                                'Doctor Name': doctor.doctor_name,
+                                'Department': doctor.department || '',
+                                'Total Shifts': doctor.total_shifts || 0,
+                                'Completed Shifts': doctor.completed_shifts || 0,
+                                'Missed Shifts': doctor.missed_shifts || 0,
+                                'Exception Shifts': doctor.exception_shifts || 0,
+                                'Late Check-ins': doctor.late_checkins || 0,
+                                'Early Check-outs': doctor.early_checkouts || 0,
+                                'Total Hours Worked': doctor.total_hours_worked || 0,
+                                'Average Check-in Delay (minutes)': doctor.avg_checkin_delay_minutes || 0
+                            }));
+                            
+                            filename = `summary-report-${startDate}-to-${endDate}.csv`;
+                            break;
+                            
+                        case 'detailed':
+                            if (!this.reportData) return;
+                            
+                            exportData = this.reportData.details.map(record => ({
+                                'Date': record.date,
+                                'Doctor Name': record.doctor_name,
+                                'Department': record.department_name,
+                                'Start Time': record.start_time,
+                                'End Time': record.end_time,
+                                'Status': record.status,
+                                'Check In': record.check_in || '',
+                                'Check Out': record.check_out || '',
+                                'Hours Worked': record.hours_worked || 0,
+                                'Late Check-in': record.late_check_in ? 'Yes' : 'No',
+                                'Early Check-out': record.early_check_out ? 'Yes' : 'No',
+                                'Manual Override': record.manual_override ? 'Yes' : 'No',
+                                'Override Reason': record.override_reason || ''
+                            }));
+                            
+                            filename = `detailed-report-${startDate}-to-${endDate}.csv`;
+                            break;
+                            
+                        case 'all':
+                            // Export via API
+                            const response = await fetch(
+                                `/api/admin/export-csv?startDate=${startDate}&endDate=${endDate}`
+                            );
+                            
+                            const blob = await response.blob();
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `attendance-data-${startDate}-to-${endDate}.csv`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            window.URL.revokeObjectURL(url);
+                            
+                            app.showNotification('Export started', 'success');
+                            return;
+                    }
+                    
+                    if (exportData.length > 0) {
+                        exportToCSV(exportData, filename);
+                        app.showNotification('Export started', 'success');
+                    }
+                    
+                } catch (error) {
+                    console.error('Export failed:', error);
+                    app.showNotification('Failed to export report', 'danger');
+                }
+            }
+            
+            setupEventListeners() {
+                // Generate report button
+                document.getElementById('generate-report').addEventListener('click', () => {
+                    this.generateReport();
+                });
+                
+                // Report type selector
+                document.getElementById('report-type').addEventListener('change', (e) => {
+                    this.showReportType(e.target.value);
+                });
+                
+                // Refresh button
+                document.getElementById('refresh-btn').addEventListener('click', () => {
+                    this.generateReport();
+                });
+                
+                // Export buttons
+                document.getElementById('export-all-btn').addEventListener('click', () => {
+                    this.exportReport('all');
+                });
+                
+                document.getElementById('export-summary-btn').addEventListener('click', () => {
+                    this.exportReport('summary');
+                });
+                
+                document.getElementById('export-detailed-btn').addEventListener('click', () => {
+                    this.exportReport('detailed');
+                });
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.reportsManager = new ReportsManager();
+        });
+    </script>
+    
+    <style>
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .col {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .justify-end {
+            justify-content: flex-end;
+        }
+        
+        .text-lg {
+            font-size: 1.5rem;
+        }
+        
+        .font-bold {
+            font-weight: bold;
+        }
+        
+        .progress {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        
+        .progress-bar {
+            border-radius: 4px;
+            height: 100%;
+        }
+        
+        .bg-success { background-color: #10b981; }
+        .bg-warning { background-color: #f59e0b; }
+        .bg-danger { background-color: #ef4444; }
+        
+        .text-success { color: #10b981; }
+        .text-warning { color: #f59e0b; }
+        .text-danger { color: #ef4444; }
+    </style>
+</body>
+</html>

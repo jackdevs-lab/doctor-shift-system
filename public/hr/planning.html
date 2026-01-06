@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shift Planning - Hospital Shift System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon-192x192.png">
+    <meta name="theme-color" content="#2563eb">
+</head>
+<body>
+    <div class="header">
+        <nav class="navbar container">
+            <div class="logo">
+                <span>🏥</span>
+                <span>Shift Planning</span>
+            </div>
+            
+            <div class="user-menu">
+                <div class="user-info">
+                    <span class="user-name"></span>
+                    <span class="role-badge user-role"></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/hr/index.html" class="btn btn-outline btn-sm">
+                        ← Dashboard
+                    </a>
+                    <button onclick="app.logout()" class="btn btn-outline btn-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </div>
+    
+    <div class="container mt-4">
+        <!-- Planning Controls -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex align-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h2>Weekly Shift Planning</h2>
+                        <p class="text-secondary">Plan and schedule doctor shifts</p>
+                    </div>
+                    
+                    <div class="d-flex align-center gap-2">
+                        <input type="date" id="week-picker" class="form-control">
+                        <select id="department-filter" class="form-control">
+                            <option value="">All Departments</option>
+                        </select>
+                        <button id="create-shift-btn" class="btn btn-primary">
+                            + New Shift
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Weekly Calendar View -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <div class="d-flex align-center justify-between">
+                    <h3 id="week-title">This Week</h3>
+                    <div class="d-flex gap-2">
+                        <button id="prev-week" class="btn btn-outline btn-sm">
+                            ← Previous Week
+                        </button>
+                        <button id="today-btn" class="btn btn-outline btn-sm">
+                            Today
+                        </button>
+                        <button id="next-week" class="btn btn-outline btn-sm">
+                            Next Week →
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <div class="calendar" id="weekly-calendar">
+                    <!-- Filled by JavaScript -->
+                    <div class="calendar-header">Loading...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Department Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3>Department Coverage</h3>
+            </div>
+            <div class="card-body">
+                <div class="dashboard-grid" id="department-coverage">
+                    <!-- Filled by JavaScript -->
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <div class="spinner"></div>
+                            <p>Loading department coverage...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Shift Templates -->
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex align-center justify-between">
+                    <h3>Recurring Shift Templates</h3>
+                    <button id="create-template-btn" class="btn btn-outline btn-sm">
+                        + New Template
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Doctor</th>
+                                <th>Department</th>
+                                <th>Day</th>
+                                <th>Time</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="templates-table">
+                            <!-- Filled by JavaScript -->
+                            <tr>
+                                <td colspan="7" class="text-center">
+                                    <div class="spinner"></div>
+                                    <p>Loading shift templates...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Create Shift Modal -->
+    <div id="create-shift-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>Create New Shift</h3>
+                <button onclick="planningManager.closeModal()" class="btn btn-sm">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="shift-form">
+                    <div class="row">
+                        <div class="col">
+                            <div class="form-group">
+                                <label class="form-label">Date</label>
+                                <input type="date" name="date" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col">
+                            <div class="form-group">
+                                <label class="form-label">Start Time</label>
+                                <input type="time" name="startTime" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col">
+                            <div class="form-group">
+                                <label class="form-label">End Time</label>
+                                <input type="time" name="endTime" class="form-control" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col">
+                            <div class="form-group">
+                                <label class="form-label">Department</label>
+                                <select name="departmentId" class="form-control" required>
+                                    <option value="">Select department</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col">
+                            <div class="form-group">
+                                <label class="form-label">Doctor</label>
+                                <select name="doctorId" class="form-control" required>
+                                    <option value="">Select doctor</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="dayNight" id="dayNight" class="form-check-input">
+                        <label for="dayNight" class="form-check-label">Night Shift</label>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="isRecurring" id="isRecurring" class="form-check-input">
+                        <label for="isRecurring" class="form-check-label">Make this a recurring template</label>
+                    </div>
+                    
+                    <div id="recurring-options" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Repeat on days:</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, idx) => `
+                                    <label class="form-check">
+                                        <input type="checkbox" name="recurringDays" value="${idx}" class="form-check-input">
+                                        <span class="form-check-label">${day}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Repeat for (weeks)</label>
+                            <input type="number" name="recurringWeeks" class="form-control" min="1" max="52" value="12">
+                        </div>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" onclick="planningManager.closeModal()" 
+                                class="btn btn-secondary">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            Create Shift
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Banner Area -->
+    <div id="notification-area"></div>
+    
+    <script src="/js/main.js"></script>
+    
+    <script>
+        class PlanningManager {
+            constructor() {
+                this.currentWeek = new Date();
+                this.shifts = [];
+                this.doctors = [];
+                this.departments = [];
+                this.templates = [];
+                this.init();
+            }
+            
+            async init() {
+                // Set current week in picker
+                const monday = this.getMonday(this.currentWeek);
+                document.getElementById('week-picker').value = monday.toISOString().split('T')[0];
+                
+                await Promise.all([
+                    this.loadDepartments(),
+                    this.loadDoctors(),
+                    this.loadShifts(),
+                    this.loadTemplates()
+                ]);
+                
+                this.setupEventListeners();
+                this.setupModalStyles();
+                this.renderWeekCalendar();
+                this.updateDepartmentCoverage();
+                this.renderTemplates();
+            }
+            
+            getMonday(date) {
+                const d = new Date(date);
+                const day = d.getDay();
+                const diff = d.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is Sunday
+                return new Date(d.setDate(diff));
+            }
+            
+            getWeekDates(startDate) {
+                const dates = [];
+                const monday = this.getMonday(startDate);
+                
+                for (let i = 0; i < 7; i++) {
+                    const date = new Date(monday);
+                    date.setDate(monday.getDate() + i);
+                    dates.push(date);
+                }
+                
+                return dates;
+            }
+            
+            async loadDepartments() {
+                try {
+                    const response = await app.apiFetch('/shifts/departments');
+                    this.departments = await response.json();
+                    
+                    // Update department filter
+                    const filter = document.getElementById('department-filter');
+                    filter.innerHTML = '<option value="">All Departments</option>';
+                    
+                    // Update modal dropdown
+                    const modalSelect = document.querySelector('select[name="departmentId"]');
+                    modalSelect.innerHTML = '<option value="">Select department</option>';
+                    
+                    this.departments.forEach(dept => {
+                        const option1 = document.createElement('option');
+                        option1.value = dept.id;
+                        option1.textContent = `${dept.name} (${dept.code})`;
+                        filter.appendChild(option1);
+                        
+                        const option2 = document.createElement('option');
+                        option2.value = dept.id;
+                        option2.textContent = `${dept.name} (${dept.code})`;
+                        modalSelect.appendChild(option2);
+                    });
+                    
+                } catch (error) {
+                    console.error('Failed to load departments:', error);
+                }
+            }
+            
+            async loadDoctors() {
+                try {
+                    const response = await app.apiFetch('/shifts/doctors');
+                    this.doctors = await response.json();
+                    
+                    // Update modal dropdown
+                    const modalSelect = document.querySelector('select[name="doctorId"]');
+                    modalSelect.innerHTML = '<option value="">Select doctor</option>';
+                    
+                    this.doctors.forEach(doctor => {
+                        const option = document.createElement('option');
+                        option.value = doctor.id;
+                        option.textContent = `${doctor.full_name} (${doctor.department || 'No dept'})`;
+                        modalSelect.appendChild(option);
+                    });
+                    
+                } catch (error) {
+                    console.error('Failed to load doctors:', error);
+                }
+            }
+            
+            async loadShifts() {
+                try {
+                    const monday = this.getMonday(this.currentWeek);
+                    const sunday = new Date(monday);
+                    sunday.setDate(monday.getDate() + 6);
+                    
+                    const startDate = monday.toISOString().split('T')[0];
+                    const endDate = sunday.toISOString().split('T')[0];
+                    
+                    const response = await app.apiFetch(
+                        `/shifts/all?startDate=${startDate}&endDate=${endDate}`
+                    );
+                    
+                    this.shifts = await response.json();
+                    
+                } catch (error) {
+                    console.error('Failed to load shifts:', error);
+                    app.showNotification('Failed to load shifts', 'danger');
+                }
+            }
+            
+            async loadTemplates() {
+                try {
+                    // In a real implementation, you'd have a specific endpoint for templates
+                    // For now, we'll show recurring shifts
+                    const response = await app.apiFetch('/shifts/all?limit=100');
+                    const allShifts = await response.json();
+                    
+                    // Group by doctor, department, day, and time to find patterns
+                    const templateMap = {};
+                    
+                    allShifts.forEach(shift => {
+                        const key = `${shift.doctor_id}-${shift.department_id}-${shift.day_of_week}-${shift.start_time}-${shift.end_time}`;
+                        
+                        if (!templateMap[key]) {
+                            templateMap[key] = {
+                                doctor_id: shift.doctor_id,
+                                doctor_name: shift.doctor_name,
+                                department_id: shift.department_id,
+                                department_name: shift.department_name,
+                                day_of_week: new Date(shift.date).getDay(),
+                                start_time: shift.start_time,
+                                end_time: shift.end_time,
+                                day_night: shift.day_night,
+                                count: 0
+                            };
+                        }
+                        
+                        templateMap[key].count++;
+                    });
+                    
+                    // Convert to array and filter for recurring patterns (appears at least 3 times)
+                    this.templates = Object.values(templateMap).filter(t => t.count >= 3);
+                    
+                } catch (error) {
+                    console.error('Failed to load templates:', error);
+                }
+            }
+            
+            renderWeekCalendar() {
+                const calendar = document.getElementById('weekly-calendar');
+                const weekDates = this.getWeekDates(this.currentWeek);
+                
+                // Update week title
+                const first = weekDates[0];
+                const last = weekDates[6];
+                document.getElementById('week-title').textContent = 
+                    `${first.toLocaleDateString()} - ${last.toLocaleDateString()}`;
+                
+                // Build calendar header
+                let html = '';
+                
+                // Header row with day names
+                html += '<div class="calendar-header-row">';
+                weekDates.forEach((date, index) => {
+                    const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                    const dayNumber = date.getDate();
+                    const isToday = date.toDateString() === new Date().toDateString();
+                    
+                    html += `
+                        <div class="calendar-header ${isToday ? 'today' : ''}">
+                            <div>${dayName}</div>
+                            <div class="day-number">${dayNumber}</div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                
+                // Time slots (8:00 AM to 10:00 PM)
+                for (let hour = 8; hour <= 22; hour++) {
+                    html += '<div class="calendar-row">';
+                    
+                    // Time label
+                    html += `
+                        <div class="calendar-time">
+                            ${hour.toString().padStart(2, '0')}:00
+                        </div>
+                    `;
+                    
+                    // Day columns
+                    weekDates.forEach((date, dayIndex) => {
+                        const dateStr = date.toISOString().split('T')[0];
+                        const shifts = this.getShiftsForDayAndHour(dateStr, hour);
+                        const isToday = date.toDateString() === new Date().toDateString();
+                        
+                        html += `
+                            <div class="calendar-cell ${isToday ? 'today' : ''}">
+                        `;
+                        
+                        // Add shifts for this time slot
+                        shifts.forEach(shift => {
+                            const startHour = parseInt(shift.start_time.split(':')[0]);
+                            const endHour = parseInt(shift.end_time.split(':')[0]);
+                            const duration = endHour - startHour;
+                            const statusClass = `status-${shift.status}`;
+                            
+                            // Only show if this hour is within shift
+                            if (hour >= startHour && hour < endHour) {
+                                html += `
+                                    <div class="shift-event ${statusClass}" 
+                                         style="height: ${duration * 60}px;"
+                                         onclick="planningManager.viewShift('${shift.id}')">
+                                        <div class="shift-title">${shift.doctor_name}</div>
+                                        <div class="shift-dept">${shift.department_code}</div>
+                                        <div class="shift-time">
+                                            ${app.formatTime(shift.start_time)}-${app.formatTime(shift.end_time)}
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        });
+                        
+                        html += '</div>';
+                    });
+                    
+                    html += '</div>';
+                }
+                
+                calendar.innerHTML = html;
+            }
+            
+            getShiftsForDayAndHour(date, hour) {
+                return this.shifts.filter(shift => {
+                    if (shift.date !== date) return false;
+                    
+                    const startHour = parseInt(shift.start_time.split(':')[0]);
+                    const endHour = parseInt(shift.end_time.split(':')[0]);
+                    
+                    return hour >= startHour && hour < endHour;
+                });
+            }
+            
+            updateDepartmentCoverage() {
+                const container = document.getElementById('department-coverage');
+                
+                // Group shifts by department
+                const deptShifts = {};
+                this.shifts.forEach(shift => {
+                    if (!deptShifts[shift.department_id]) {
+                        deptShifts[shift.department_id] = {
+                            name: shift.department_name,
+                            code: shift.department_code,
+                            total: 0,
+                            completed: 0,
+                            active: 0,
+                            planned: 0,
+                            missed: 0
+                        };
+                    }
+                    
+                    const dept = deptShifts[shift.department_id];
+                    dept.total++;
+                    
+                    switch (shift.status) {
+                        case 'completed': dept.completed++; break;
+                        case 'active': dept.active++; break;
+                        case 'planned': dept.planned++; break;
+                        case 'missed': dept.missed++; break;
+                    }
+                });
+                
+                // Convert to array and sort by department name
+                const departments = Object.values(deptShifts)
+                    .sort((a, b) => a.name.localeCompare(b.name));
+                
+                let html = '';
+                
+                departments.forEach(dept => {
+                    const coveragePercent = dept.total > 0 ? 
+                        Math.round((dept.completed + dept.active) / dept.total * 100) : 0;
+                    
+                    html += `
+                        <div class="card">
+                            <div class="card-body">
+                                <h4>${dept.name}</h4>
+                                <p class="text-secondary">${dept.code}</p>
+                                
+                                <div class="mt-2">
+                                    <div class="d-flex justify-between">
+                                        <span>Coverage:</span>
+                                        <span class="font-bold">${coveragePercent}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px; background: #e2e8f0; border-radius: 4px; margin: 0.5rem 0;">
+                                        <div class="progress-bar" style="width: ${coveragePercent}%; background: #2563eb; border-radius: 4px; height: 100%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-2">
+                                    <div class="col">
+                                        <small class="text-secondary">Total</small>
+                                        <p class="font-bold">${dept.total}</p>
+                                    </div>
+                                    <div class="col">
+                                        <small class="text-secondary">Active</small>
+                                        <p class="font-bold text-success">${dept.active}</p>
+                                    </div>
+                                    <div class="col">
+                                        <small class="text-secondary">Planned</small>
+                                        <p class="font-bold text-info">${dept.planned}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                if (departments.length === 0) {
+                    html = '<p class="text-center text-secondary">No shifts scheduled for this week</p>';
+                }
+                
+                container.innerHTML = html;
+            }
+            
+            renderTemplates() {
+                const tableBody = document.getElementById('templates-table');
+                
+                if (this.templates.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                <p class="text-secondary">No recurring shift templates found</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                
+                this.templates.forEach(template => {
+                    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                    const dayName = dayNames[template.day_of_week];
+                    
+                    html += `
+                        <tr>
+                            <td>${template.doctor_name}</td>
+                            <td>${template.department_name}</td>
+                            <td>${dayName}</td>
+                            <td>${app.formatTime(template.start_time)} - ${app.formatTime(template.end_time)}</td>
+                            <td>${template.day_night ? 'Night' : 'Day'}</td>
+                            <td>
+                                <span class="status-badge status-completed">
+                                    ${template.count} occurrences
+                                </span>
+                            </td>
+                            <td>
+                                <button onclick="planningManager.applyTemplate(${template.day_of_week}, '${template.start_time}', '${template.end_time}', '${template.doctor_id}', '${template.department_id}')" 
+                                        class="btn btn-outline btn-sm">
+                                    Apply
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                tableBody.innerHTML = html;
+            }
+            
+            applyTemplate(dayOfWeek, startTime, endTime, doctorId, departmentId) {
+                // Open create shift modal with template values
+                this.openCreateShiftModal();
+                
+                // Set values from template
+                setTimeout(() => {
+                    // Find the next occurrence of this day
+                    const today = new Date();
+                    const targetDay = new Date(today);
+                    const daysUntilTarget = (dayOfWeek - today.getDay() + 7) % 7;
+                    targetDay.setDate(today.getDate() + daysUntilTarget);
+                    
+                    document.querySelector('input[name="date"]').value = targetDay.toISOString().split('T')[0];
+                    document.querySelector('input[name="startTime"]').value = startTime;
+                    document.querySelector('input[name="endTime"]').value = endTime;
+                    document.querySelector('select[name="doctorId"]').value = doctorId;
+                    document.querySelector('select[name="departmentId"]').value = departmentId;
+                    
+                    app.showNotification('Template applied. Adjust dates as needed.', 'info');
+                }, 100);
+            }
+            
+            openCreateShiftModal() {
+                const modal = document.getElementById('create-shift-modal');
+                const form = document.getElementById('shift-form');
+                
+                // Reset form
+                form.reset();
+                
+                // Set default date to today
+                const today = new Date().toISOString().split('T')[0];
+                document.querySelector('input[name="date"]').value = today;
+                
+                // Show/hide recurring options
+                const recurringCheck = document.getElementById('isRecurring');
+                const recurringOptions = document.getElementById('recurring-options');
+                recurringCheck.addEventListener('change', (e) => {
+                    recurringOptions.style.display = e.target.checked ? 'block' : 'none';
+                });
+                
+                // Handle form submission
+                form.onsubmit = async (e) => {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(form);
+                    const data = {
+                        date: formData.get('date'),
+                        startTime: formData.get('startTime'),
+                        endTime: formData.get('endTime'),
+                        dayNight: formData.get('dayNight') === 'on',
+                        departmentId: formData.get('departmentId'),
+                        doctorId: formData.get('doctorId'),
+                        isRecurring: formData.get('isRecurring') === 'on'
+                    };
+                    
+                    if (data.isRecurring) {
+                        data.recurringDays = Array.from(formData.getAll('recurringDays')).map(Number);
+                        data.recurringWeeks = parseInt(formData.get('recurringWeeks'));
+                    }
+                    
+                    try {
+                        const response = await app.apiFetch('/shifts', {
+                            method: 'POST',
+                            body: JSON.stringify(data)
+                        });
+                        
+                        if (response.ok) {
+                            app.showNotification('Shift created successfully', 'success');
+                            this.closeModal();
+                            await this.loadShifts();
+                            this.renderWeekCalendar();
+                            this.updateDepartmentCoverage();
+                        } else {
+                            const error = await response.json();
+                            app.showNotification(error.error || 'Failed to create shift', 'danger');
+                        }
+                    } catch (error) {
+                        app.showNotification('Failed to create shift. Please try again.', 'danger');
+                    }
+                };
+                
+                modal.style.display = 'block';
+            }
+            
+            closeModal() {
+                document.getElementById('create-shift-modal').style.display = 'none';
+            }
+            
+            viewShift(shiftId) {
+                const shift = this.shifts.find(s => s.id === shiftId);
+                if (shift) {
+                    const details = `
+                        Doctor: ${shift.doctor_name}
+                        Department: ${shift.department_name}
+                        Date: ${app.formatDate(shift.date)}
+                        Time: ${app.formatTime(shift.start_time)} - ${app.formatTime(shift.end_time)}
+                        Status: ${shift.status}
+                        ${shift.check_in ? `Check-in: ${app.formatDateTime(shift.check_in)}` : ''}
+                        ${shift.check_out ? `Check-out: ${app.formatDateTime(shift.check_out)}` : ''}
+                    `;
+                    alert(details);
+                }
+            }
+            
+            setupEventListeners() {
+                // Week navigation
+                document.getElementById('prev-week').addEventListener('click', () => {
+                    this.currentWeek.setDate(this.currentWeek.getDate() - 7);
+                    this.updateWeek();
+                });
+                
+                document.getElementById('next-week').addEventListener('click', () => {
+                    this.currentWeek.setDate(this.currentWeek.getDate() + 7);
+                    this.updateWeek();
+                });
+                
+                document.getElementById('today-btn').addEventListener('click', () => {
+                    this.currentWeek = new Date();
+                    this.updateWeek();
+                });
+                
+                // Week picker
+                document.getElementById('week-picker').addEventListener('change', (e) => {
+                    this.currentWeek = new Date(e.target.value);
+                    this.updateWeek();
+                });
+                
+                // Department filter
+                document.getElementById('department-filter').addEventListener('change', () => {
+                    this.renderWeekCalendar();
+                });
+                
+                // Create shift button
+                document.getElementById('create-shift-btn').addEventListener('click', () => {
+                    this.openCreateShiftModal();
+                });
+                
+                // Create template button
+                document.getElementById('create-template-btn').addEventListener('click', () => {
+                    this.openCreateShiftModal();
+                    // Check recurring option by default
+                    document.getElementById('isRecurring').checked = true;
+                    document.getElementById('recurring-options').style.display = 'block';
+                });
+            }
+            
+            async updateWeek() {
+                // Update week picker
+                const monday = this.getMonday(this.currentWeek);
+                document.getElementById('week-picker').value = monday.toISOString().split('T')[0];
+                
+                await this.loadShifts();
+                this.renderWeekCalendar();
+                this.updateDepartmentCoverage();
+            }
+            
+            setupModalStyles() {
+                const style = document.createElement('style');
+                style.textContent = `
+                    .modal {
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        width: 100%;
+                        height: 100%;
+                        background: rgba(0,0,0,0.5);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 1000;
+                    }
+                    .modal-content {
+                        background: white;
+                        border-radius: 8px;
+                        max-height: 90vh;
+                        overflow-y: auto;
+                        width: 90%;
+                    }
+                    .modal-header {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        padding: 1rem;
+                        border-bottom: 1px solid #e2e8f0;
+                    }
+                    .modal-body {
+                        padding: 1rem;
+                    }
+                    .modal-footer {
+                        padding: 1rem;
+                        border-top: 1px solid #e2e8f0;
+                        display: flex;
+                        justify-content: flex-end;
+                        gap: 0.5rem;
+                    }
+                    .calendar-header-row {
+                        display: grid;
+                        grid-template-columns: 60px repeat(7, 1fr);
+                        background: #f8fafc;
+                        border-bottom: 1px solid #e2e8f0;
+                    }
+                    .calendar-row {
+                        display: grid;
+                        grid-template-columns: 60px repeat(7, 1fr);
+                        border-bottom: 1px solid #e2e8f0;
+                        min-height: 60px;
+                    }
+                    .calendar-header {
+                        padding: 0.5rem;
+                        text-align: center;
+                        font-weight: bold;
+                        border-right: 1px solid #e2e8f0;
+                    }
+                    .calendar-header.today {
+                        background: #2563eb;
+                        color: white;
+                    }
+                    .calendar-header .day-number {
+                        font-size: 1.5rem;
+                        margin-top: 0.25rem;
+                    }
+                    .calendar-time {
+                        padding: 0.5rem;
+                        text-align: right;
+                        color: #64748b;
+                        font-size: 0.875rem;
+                        border-right: 1px solid #e2e8f0;
+                        background: #f8fafc;
+                    }
+                    .calendar-cell {
+                        position: relative;
+                        border-right: 1px solid #e2e8f0;
+                        min-height: 60px;
+                    }
+                    .calendar-cell.today {
+                        background: #eff6ff;
+                    }
+                    .shift-event {
+                        position: absolute;
+                        left: 2px;
+                        right: 2px;
+                        padding: 4px;
+                        border-radius: 4px;
+                        color: white;
+                        font-size: 0.75rem;
+                        overflow: hidden;
+                        cursor: pointer;
+                        z-index: 1;
+                    }
+                    .shift-event:hover {
+                        opacity: 0.9;
+                        transform: scale(1.01);
+                        z-index: 2;
+                    }
+                    .shift-title {
+                        font-weight: bold;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+                    .shift-dept {
+                        font-size: 0.7rem;
+                        opacity: 0.9;
+                    }
+                    .shift-time {
+                        font-size: 0.7rem;
+                        margin-top: 2px;
+                    }
+                    .progress {
+                        height: 8px;
+                        background: #e2e8f0;
+                        border-radius: 4px;
+                        margin: 0.5rem 0;
+                    }
+                    .progress-bar {
+                        background: #2563eb;
+                        border-radius: 4px;
+                        height: 100%;
+                    }
+                    .row {
+                        display: flex;
+                        gap: 1rem;
+                        margin-bottom: 1rem;
+                    }
+                    .col {
+                        flex: 1;
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.planningManager = new PlanningManager();
+        });
+    </script>
+    
+    <style>
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</body>
+</html>

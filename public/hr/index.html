@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Dashboard - Hospital Shift System</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192x192.png">
+<meta name="theme-color" content="#2563eb">
+</head>
+<body>
+<div class="header">
+<nav class="navbar container">
+<div class="logo">
+<span>
+🏥
+</span>
+<span>HR Dashboard</span>
+</div>
+<div class="user-menu">
+<div class="user-info">
+<span class="user-name"></span>
+<span class="role-badge user-role"></span>
+</div>
+<div class="d-flex gap-2">
+<a href="/hr/reports.html" class="btn btn-outline btn-sm">
+Reports
+</a>
+<a href="/hr/audit.html" class="btn btn-outline btn-sm">
+Audit Logs
+</a>
+<button onclick="app.logout()" class="btn btn-outline btn-sm">
+Logout
+</button>
+</div>
+</div>
+</nav>
+</div>
+<div class="container mt-4">
+<!-- Date Selection -->
+<div class="card mb-4">
+<div class="card-body">
+<div class="d-flex align-center justify-between">
+<div>
+<h2>Shift Planning</h2>
+<p class="text-secondary">Manage doctor shifts and attendance
+</p>
+</div>
+<div class="d-flex align-center gap-2">
+<input type="date" id="date-picker" class="form-control">
+
+                        <button id="create-shift-btn" class="btn btn-primary">
+                            + New Shift
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Shift Summary -->
+        <div class="mb-4">
+            <div id="shift-summary">
+                <!-- Filled by JavaScript -->
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="spinner"></div>
+                        <p>Loading shift summary...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Alerts Section -->
+        <div class="mb-4">
+            <h3 class="mb-3">Alerts & Notifications</h3>
+            <div id="alerts-container">
+                <!-- Filled by JavaScript -->
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="spinner"></div>
+                        <p>Loading alerts...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Shift Grid -->
+        <div class="mb-4">
+            <div class="d-flex align-center justify-between mb-3">
+                <h3>Today's Shifts</h3>
+                <div class="d-flex gap-2">
+                    <button id="refresh-btn" class="btn btn-outline btn-sm">
+                        ↻ Refresh
+                    </button>
+                    <button id="export-btn" class="btn btn-outline btn-sm">
+                        
+�
+�
+ Export
+                    </button>
+                </div>
+
+            </div>
+            
+            <div id="shift-grid">
+                <!-- Filled by JavaScript -->
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="spinner"></div>
+                        <p>Loading shifts...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="dashboard-grid">
+            <div class="card">
+                <div class="card-body">
+                    <h4>QR Codes</h4>
+                    <p>Generate QR codes for departments</p>
+                    <button onclick="hrDashboard.generateQRCodes()" class="btn btn-primary btn-sm">
+                        Generate All
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body">
+                    <h4>Staff Management</h4>
+                    <p>Add/edit doctors and departments</p>
+                    <button onclick="hrDashboard.manageStaff()" class="btn btn-outline btn-sm">
+                        Manage Staff
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body">
+                    <h4>Notifications</h4>
+                    <p>Send announcements to staff</p>
+                    <button onclick="hrDashboard.sendAnnouncement()" class="btn btn-outline btn-sm">
+                        Send Message
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    
+    <!-- Notification Banner Area -->
+    <div id="notification-area"></div>
+    
+    <!-- Offline Banner -->
+    <div id="offline-banner" class="notification-banner" style="display: none;">
+        <div class="d-flex align-center justify-between">
+            <span>⚠ You are offline. Some features may be limited.</span>
+
+            <button onclick="app.hideOfflineBanner()" class="btn btn-sm">×</button>
+        </div>
+    </div>
+    
+    <script src="/js/main.js"></script>
+    <script src="/js/hr-dashboard.js"></script>
+    
+    <script>
+        // Add spinner styles
+        const style = document.createElement('style');
+        style.textContent = `
+            .spinner {
+                border: 3px solid #f3f3f3;
+                border-top: 3px solid #3498db;
+                border-radius: 50%;
+                width: 40px;
+                height: 40px;
+                animation: spin 1s linear infinite;
+                margin: 0 auto 1rem;
+            }
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Add missing methods to HRDashboard class
+        HRDashboard.prototype.generateQRCodes = function() {
+            app.showNotification('QR Code generation feature coming soon', 'info');
+        };
+        
+        HRDashboard.prototype.manageStaff = function() {
+            app.showNotification('Staff management feature coming soon', 'info');
+        };
+        
+        HRDashboard.prototype.sendAnnouncement = function() {
+app.showNotification('Announcement feature coming soon', 'info');
+};
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', () => {
+// Dashboard is initialized in hr-dashboard.js
+});
+</script>
+</body>
+</html>

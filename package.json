@@ -1,0 +1,36 @@
+{
+"name": "hospital-shift-system",
+"version": "1.0.0",
+"description": "Doctor Shift Planning and Attendance System for Low-Resource Settings",
+"main": "server.js",
+"scripts": {
+"start": "node server.js",
+"dev": "nodemon server.js",
+"db:init": "node -e \"require('dotenv').config(); const { exec } = require('child_process'); exec(`psql -U ${process.env.DB_USER} -h ${process.env.DB_HOST} -d ${process.env.DB_NAME} -f sql/schema.sql`, (err, stdout, stderr) => { if (err) console.error(err); else console.log('Database initialized'); });\"",
+"db:seed": "node scripts/seed.js"
+},
+"keywords": ["hospital", "shift", "attendance", "pwa", "offline"],
+"author": "Hospital System Team",
+"license": "MIT",
+"dependencies": {
+"bcrypt": "^5.1.1",
+"compression": "^1.7.4",
+"cookie-parser": "^1.4.6",
+"cors": "^2.8.5",
+"dotenv": "^16.3.1",
+"express": "^4.18.2",
+"express-rate-limit": "^7.1.5",
+"express-session": "^1.17.3",
+"helmet": "^7.0.0",
+"pg": "^8.11.3",
+"pg-format": "^1.0.4",
+"uuid": "^9.0.1",
+"web-push": "^3.6.5"
+},
+"devDependencies": {
+"nodemon": "^3.0.1"
+},
+"engines": {
+"node": ">=18.0.0"
+}
+}

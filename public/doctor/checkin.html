@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Check In/Out - Hospital Shift System</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192x192.png">
+<meta name="theme-color" content="#2563eb">
+</head>
+<body>
+<div class="header">
+<nav class="navbar container">
+<div class="logo">
+<span>
+🏥
+</span>
+<span>QR Check In/Out</span>
+</div>
+<div class="user-menu">
+<a href="/doctor/index.html" class="btn btn-outline btn-sm">
+← Back to Dashboard
+</a>
+</div>
+
+        </nav>
+    </div>
+    
+    <div class="container mt-4">
+        <div class="qr-container">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h2>Scan Ward QR Code</h2>
+                    <p class="text-secondary">Point camera at department QR code to check in or out</p>
+                </div>
+                
+                <div class="card-body">
+                    <!-- QR Scanner Container -->
+                    <div id="qr-reader" style="width: 100%;"></div>
+                    
+                    <!-- Scanner Status -->
+                    <div class="text-center mt-3">
+                        <span id="scanner-status" class="status-badge status-active">
+                            LOADING...
+                        </span>
+                        <div id="scan-result" class="mt-2" style="display: none;"></div>
+                    </div>
+                    
+                    <!-- Scanner Controls -->
+                    <div class="d-flex justify-center gap-2 mt-3">
+                        <button id="toggle-scanner-btn" class="btn btn-danger">
+                            Stop Scanner
+                        </button>
+                        <button id="flashlight-btn" class="btn btn-outline">
+                        Flash On
+                        </button>
+                        <button id="switch-camera-btn" class="btn btn-outline">
+                        Switch Camera
+                        </button>
+                    </div>
+                    
+                    <!-- Manual Input (Fallback) -->
+                    <div id="manual-input-container" style="display: none;" class="mt-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h3 class="text-center">Manual Entry</h3>
+                                <p class="text-center text-secondary mb-3">
+                                    Camera not available? Enter department code manually
+                                </p>
+                                <form id="manual-input-form">
+                                    <div class="form-group">
+                                        <label class="form-label">Department Code</label>
+                                        <input type="text" id="manual-code-input" 
+                                               class="form-control text-center"
+                                               placeholder="e.g., ER-1, WARD-A"
+                                               required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btnblock">
+                                        Submit
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer">
+                    <div class="text-center">
+                        <h4>How to use:</h4>
+                        <ol class="text-left" style="display: inline-block; text-align: left;">
+                            <li>Find the QR code posted in your department</li>
+                            <li>Position it within the scanner frame</li>
+                            <li>Wait for automatic detection</li>
+                            <li>Check the result message</li>
+                        </ol>
+                        
+                        <div class="mt-3">
+                            <p><strong>QR Code Format:</strong></p>
+                            <code>https://hospital.local/checkin?ward=DEPARTMENT_CODE
+</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Current Shift Info -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h3>Current Shift Information</h3>
+                    <div id="current-shift-info">
+                        <p>Loading shift information...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/js/main.js"></script>
+    <script src="/js/qr-scanner.js"></script>
+    
+    <script>
+        // Load current shift info
+        async function loadCurrentShiftInfo() {
+            try {
+                const response = await app.apiFetch('/attendance/current-status');
+                const data = await response.json();
+                
+                const container = document.getElementById('current-shift-info');
+                
+                if (data.hasShift && data.current) {
+                    const shift = data.shift;
+                    container.innerHTML = `
+                        <div class="d-flex justify-between align-center">
+                            <div>
+                                <h4>${shift.department_name}</h4>
+                                <p>${app.formatTime(shift.start_time)} - ${app.formatTime(shift.end_time)}</p>
+                            </div>
+                            <div>
+                                <span class="status-badge status-${shift.status}">
+                                    ${shift.status.toUpperCase()}
+                                </span>
+                            </div>
+                        </div>
+                        ${shift.check_in ? `
+                            <p class="mt-2"><strong>Checked in:</strong> ${app.formatDateTime(shift.check_in)}</p>
+                            <p class="text-success">✓ Ready to check out</p>
+                        ` : `
+                            <p class="mt-2"><strong>Status:</strong> Ready to check in</p>
+                            <p class="text-info">Scan QR code to check in</p>
+                        `}
+                    `;
+                } else if (data.hasShift && !data.current && data.shift) {
+                    const shift = data.shift;
+                    container.innerHTML = `
+                        <div class="d-flex justify-between align-center">
+                            <div>
+<h4>${shift.department_name}</h4>
+<p>${app.formatTime(shift.start_time)} - ${app.formatTime(shift.end_time)}</p>
+</div>
+<div>
+<span class="status-badge status-${shift.status}">
+${shift.status.toUpperCase()}
+</span>
+</div>
+</div>
+<p class="mt-2"><strong>Next shift starts in:</strong> ${data.nextIn}</p>
+d</p>
+is is an error.</p>
+<p class="text-warning">
+⏰
+ Shift hasn't started yet</p>
+`;
+} else {
+container.innerHTML = `
+<p class="text-secondary">No active or upcoming shift detecte
+<p>Please check your schedule or contact HR if you believe th
+`;
+}
+} catch (error) {
+console.error('Failed to load shift info:', error);
+}
+}
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+loadCurrentShiftInfo();
+// Refresh shift info every minute
+setInterval(loadCurrentShiftInfo, 60 * 1000);
+});
+</script>
+</body>
+</html>

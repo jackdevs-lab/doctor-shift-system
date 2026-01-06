@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance History - Hospital Shift System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon-192x192.png">
+    <meta name="theme-color" content="#2563eb">
+</head>
+<body>
+    <div class="header">
+        <nav class="navbar container">
+            <div class="logo">
+                <span>🏥</span>
+                <span>Attendance History</span>
+            </div>
+            
+            <div class="user-menu">
+                <div class="user-info">
+                    <span class="user-name"></span>
+                    <span class="role-badge user-role"></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/doctor/index.html" class="btn btn-outline btn-sm">
+                        ← Dashboard
+                    </a>
+                    <button onclick="app.logout()" class="btn btn-outline btn-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </div>
+    
+    <div class="container mt-4">
+        <!-- Date Range Filter -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex align-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h2>My Attendance History</h2>
+                        <p class="text-secondary">View your shift attendance records</p>
+                    </div>
+                    
+                    <div class="d-flex align-center gap-2">
+                        <input type="date" id="start-date" class="form-control">
+                        <span>to</span>
+                        <input type="date" id="end-date" class="form-control">
+                        <button id="filter-btn" class="btn btn-primary">
+                            Filter
+                        </button>
+                        <button id="export-btn" class="btn btn-outline">
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Statistics Summary -->
+        <div class="dashboard-grid mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="total-shifts" class="text-primary">0</h3>
+                    <p class="text-secondary">Total Shifts</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="completed-shifts" class="text-success">0</h3>
+                    <p class="text-secondary">Completed</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="total-hours" class="text-info">0</h3>
+                    <p class="text-secondary">Hours Worked</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="late-count" class="text-warning">0</h3>
+                    <p class="text-secondary">Late Check-ins</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 id="early-count" class="text-danger">0</h3>
+                    <p class="text-secondary">Early Check-outs</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Attendance Records Table -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Shift Records</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Department</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Hours</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table">
+                            <!-- Filled by JavaScript -->
+                            <tr>
+                                <td colspan="8" class="text-center">
+                                    <div class="spinner"></div>
+                                    <p>Loading attendance history...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="d-flex justify-between align-center mt-3">
+                    <div>
+                        <span id="pagination-info">Showing 0 records</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button id="prev-btn" class="btn btn-outline btn-sm" disabled>
+                            ← Previous
+                        </button>
+                        <button id="next-btn" class="btn btn-outline btn-sm" disabled>
+                            Next →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Summary Chart (Simple) -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h3>Monthly Summary</h3>
+            </div>
+            <div class="card-body">
+                <div id="summary-chart" style="height: 200px; position: relative;">
+                    <canvas id="hoursChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Banner Area -->
+    <div id="notification-area"></div>
+    
+    <script src="/js/main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        class AttendanceHistory {
+            constructor() {
+                this.records = [];
+                this.currentPage = 1;
+                this.pageSize = 20;
+                this.totalRecords = 0;
+                this.chart = null;
+                this.init();
+            }
+            
+            async init() {
+                // Set default date range (last 30 days)
+                const endDate = new Date();
+                const startDate = new Date();
+                startDate.setDate(startDate.getDate() - 30);
+                
+                document.getElementById('start-date').value = startDate.toISOString().split('T')[0];
+                document.getElementById('end-date').value = endDate.toISOString().split('T')[0];
+                
+                await this.loadHistory();
+                this.setupEventListeners();
+            }
+            
+            async loadHistory() {
+                try {
+                    const startDate = document.getElementById('start-date').value;
+                    const endDate = document.getElementById('end-date').value;
+                    
+                    // Load shifts for date range
+                    const response = await app.apiFetch(
+                        `/shifts/my-shifts?startDate=${startDate}&endDate=${endDate}`
+                    );
+                    
+                    this.records = await response.json();
+                    this.totalRecords = this.records.length;
+                    
+                    this.updateStatistics();
+                    this.renderTable();
+                    this.updateChart();
+                    
+                } catch (error) {
+                    console.error('Failed to load history:', error);
+                    app.showNotification('Failed to load attendance history', 'danger');
+                }
+            }
+            
+            updateStatistics() {
+                const total = this.records.length;
+                const completed = this.records.filter(r => r.status === 'completed').length;
+                const missed = this.records.filter(r => r.status === 'missed').length;
+                const late = this.records.filter(r => r.late_check_in).length;
+                const early = this.records.filter(r => r.early_check_out).length;
+                
+                // Calculate total hours
+                let totalHours = 0;
+                this.records.forEach(record => {
+                    if (record.check_in && record.check_out) {
+                        const checkIn = new Date(record.check_in);
+                        const checkOut = new Date(record.check_out);
+                        const hours = (checkOut - checkIn) / (1000 * 60 * 60);
+                        totalHours += hours;
+                    }
+                });
+                
+                document.getElementById('total-shifts').textContent = total;
+                document.getElementById('completed-shifts').textContent = completed;
+                document.getElementById('total-hours').textContent = totalHours.toFixed(1);
+                document.getElementById('late-count').textContent = late;
+                document.getElementById('early-count').textContent = early;
+                
+                // Update pagination info
+                const start = (this.currentPage - 1) * this.pageSize + 1;
+                const end = Math.min(this.currentPage * this.pageSize, this.totalRecords);
+                document.getElementById('pagination-info').textContent = 
+                    `Showing ${start}-${end} of ${this.totalRecords} records`;
+            }
+            
+            renderTable() {
+                const tableBody = document.getElementById('history-table');
+                if (this.records.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="8" class="text-center">
+                                <p class="text-secondary">No attendance records found for selected period</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                // Paginate records
+                const startIndex = (this.currentPage - 1) * this.pageSize;
+                const endIndex = Math.min(startIndex + this.pageSize, this.records.length);
+                const pageRecords = this.records.slice(startIndex, endIndex);
+                
+                let html = '';
+                
+                pageRecords.forEach(record => {
+                    const hours = this.calculateHours(record);
+                    const statusClass = `status-${record.status}`;
+                    
+                    html += `
+                        <tr>
+                            <td>${app.formatDate(record.date)}</td>
+                            <td>
+                                <strong>${record.department_name}</strong><br>
+                                <small class="text-secondary">${record.department_code}</small>
+                            </td>
+                            <td>
+                                ${app.formatTime(record.start_time)}<br>
+                                <small>to</small><br>
+                                ${app.formatTime(record.end_time)}
+                            </td>
+                            <td><span class="status-badge ${statusClass}">${record.status.toUpperCase()}</span></td>
+                            <td>${record.check_in ? app.formatDateTime(record.check_in) : '—'}</td>
+                            <td>${record.check_out ? app.formatDateTime(record.check_out) : '—'}</td>
+                            <td>${hours > 0 ? `${hours.toFixed(1)}h` : '—'}</td>
+                            <td>
+                                ${record.late_check_in ? '<span class="text-warning">⏰ Late</span><br>' : ''}
+                                ${record.early_check_out ? '<span class="text-warning">🏃 Early</span><br>' : ''}
+                                ${record.status === 'missed' ? '<span class="text-danger">❌ Missed</span>' : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                tableBody.innerHTML = html;
+                
+                // Update pagination buttons
+                document.getElementById('prev-btn').disabled = this.currentPage === 1;
+                document.getElementById('next-btn').disabled = 
+                    this.currentPage * this.pageSize >= this.totalRecords;
+            }
+            
+            calculateHours(record) {
+                if (!record.check_in || !record.check_out) return 0;
+                
+                const checkIn = new Date(record.check_in);
+                const checkOut = new Date(record.check_out);
+                return (checkOut - checkIn) / (1000 * 60 * 60);
+            }
+            
+            updateChart() {
+                const canvas = document.getElementById('hoursChart');
+                if (!canvas) return;
+                
+                // Group by month
+                const monthlyHours = {};
+                
+                this.records.forEach(record => {
+                    if (record.check_in && record.check_out) {
+                        const date = new Date(record.check_in);
+                        const monthYear = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                        
+                        if (!monthlyHours[monthYear]) {
+                            monthlyHours[monthYear] = 0;
+                        }
+                        
+                        monthlyHours[monthYear] += this.calculateHours(record);
+                    }
+                });
+                
+                const months = Object.keys(monthlyHours).sort();
+                const hours = months.map(month => monthlyHours[month]);
+                
+                // Destroy existing chart
+                if (this.chart) {
+                    this.chart.destroy();
+                }
+                
+                // Create new chart
+                const ctx = canvas.getContext('2d');
+                this.chart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: months,
+                        datasets: [{
+                            label: 'Hours Worked',
+                            data: hours,
+                            backgroundColor: '#2563eb',
+                            borderColor: '#1d4ed8',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Hours'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Month'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+            
+            setupEventListeners() {
+                // Filter button
+                document.getElementById('filter-btn').addEventListener('click', () => {
+                    this.currentPage = 1;
+                    this.loadHistory();
+                });
+                
+                // Export button
+                document.getElementById('export-btn').addEventListener('click', () => {
+                    this.exportToCSV();
+                });
+                
+                // Pagination buttons
+                document.getElementById('prev-btn').addEventListener('click', () => {
+                    if (this.currentPage > 1) {
+                        this.currentPage--;
+                        this.renderTable();
+                        this.updateStatistics();
+                    }
+                });
+                
+                document.getElementById('next-btn').addEventListener('click', () => {
+                    if (this.currentPage * this.pageSize < this.totalRecords) {
+                        this.currentPage++;
+                        this.renderTable();
+                        this.updateStatistics();
+                    }
+                });
+                
+                // Date inputs - auto filter on change
+                ['start-date', 'end-date'].forEach(id => {
+                    document.getElementById(id).addEventListener('change', () => {
+                        this.currentPage = 1;
+                        this.loadHistory();
+                    });
+                });
+            }
+            
+            async exportToCSV() {
+                try {
+                    const startDate = document.getElementById('start-date').value;
+                    const endDate = document.getElementById('end-date').value;
+                    
+                    if (!startDate || !endDate) {
+                        app.showNotification('Please select date range', 'warning');
+                        return;
+                    }
+                    
+                    const exportData = this.records.map(record => ({
+                        'Date': app.formatDate(record.date),
+                        'Department': record.department_name,
+                        'Department Code': record.department_code,
+                        'Start Time': app.formatTime(record.start_time),
+                        'End Time': app.formatTime(record.end_time),
+                        'Status': record.status,
+                        'Check In': record.check_in ? app.formatDateTime(record.check_in) : '',
+                        'Check Out': record.check_out ? app.formatDateTime(record.check_out) : '',
+                        'Hours Worked': this.calculateHours(record).toFixed(2),
+                        'Late Check-in': record.late_check_in ? 'Yes' : 'No',
+                        'Early Check-out': record.early_check_out ? 'Yes' : 'No',
+                        'Shift Type': record.day_night ? 'Night' : 'Day'
+                    }));
+                    
+                    exportToCSV(
+                        exportData, 
+                        `attendance-${startDate}-to-${endDate}.csv`
+                    );
+                    
+                    app.showNotification('CSV export started', 'success');
+                    
+                } catch (error) {
+                    console.error('Export failed:', error);
+                    app.showNotification('Failed to export CSV', 'danger');
+                }
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.historyManager = new AttendanceHistory();
+        });
+    </script>
+    
+    <style>
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #hoursChart {
+            width: 100% !important;
+            height: 200px !important;
+        }
+    </style>
+</body>
+</html>
